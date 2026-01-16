@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CPI Visualization - US Areas</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/filtertoggle.css">
+</head>
+
+<body>
+<!-- Reset Focus Button - positioned at top left -->
+<button id="reset-focus">✕ Reset Highlight</button>
+
+<header class="page-header shadow-sm">
+    <div class="container-fluid py-3 px-4">
+        <div class="d-flex flex-column align-items-center text-center">
+            <h1 class="mb-1 page-title">
+                <span class="title-main">Consumer Price Index</span>
+                <span class="title-sub">U.S. Urban Areas</span>
+            </h1>
+
+            <p class="subtitle mb-1">Interactive trends by region and category</p>
+            <a href="processbook.html" class="fw-semibold"
+               style="text-decoration:none; font-size:0.95rem; color: white;">
+                View Process Book →
+            </a>
+
+            <!-- New button to reopen instructions -->
+            <button id="instructions-button" class="instructions-button mt-2">
+                View instructions
+            </button>
+        </div>
+
+        <!-- Collapsible Filter Button -->
+        <div id="filter-toggle-btn" class="filter-toggle-button">
+            <i class="fas fa-sliders-h"></i>
+            <span>Filters</span>
+            <span class="filter-summary" id="filter-summary">All Items</span>
+        </div>
+
+        <!-- Collapsible Filter Panel -->
+        <div id="filter-panel" class="filter-panel collapsed">
+            <div class="filter-panel-header">
+                <h5><i class="fas fa-filter"></i> Filter Options</h5>
+                <button class="close-btn" id="close-filter-btn" aria-label="Close">x</button>
+            </div>
+
+            <div class="filter-panel-content">
+                <!-- Category Selection (Multiple) -->
+                <div class="filter-section">
+                    <label class="filter-label">
+                        <i class="fas fa-tags"></i> Categories:
+                    </label>
+                    <div class="category-option"
+                          style="background: hsl(45, 90%, 85%);
+            border: 2px solid hsl(45, 90%, 60%);
+            margin-bottom: 8px;
+            position: relative;">
+                    <div style="display: flex; align-items: center; gap: 6px;">
+                        <input type="checkbox" id="select-all-categories">
+                        <label for="select-all-categories"
+                               style="font-weight: 600; color: hsl(45, 90%, 35%); cursor: pointer;">
+                            Select All Categories
+                        </label>
+                        <span class="help-icon">?</span>
+                        <div class="help-box">
+                            Checking this will select or deselect all categories below.<br>
+                            “All Items” behaves like any other category.
+                        </div>
+                    </div>
+                </div>
+
+                    <div class="category-checkboxes" id="category-checkboxes">
+                        <label class="category-option">
+                            <input type="checkbox" value="All Items" checked>
+                            <span>All Items</span>
+                        </label>
+                        <label class="category-option">
+                            <input type="checkbox" value="Food">
+                            <span>Food</span>
+                        </label>
+                        <label class="category-option">
+                            <input type="checkbox" value="Housing">
+                            <span>Housing</span>
+                        </label>
+                        <label class="category-option">
+                            <input type="checkbox" value="Transportation">
+                            <span>Transportation</span>
+                        </label>
+                        <label class="category-option">
+                            <input type="checkbox" value="Medical Care">
+                            <span>Medical Care</span>
+                        </label>
+                        <label class="category-option">
+                            <input type="checkbox" value="Energy">
+                            <span>Energy</span>
+                        </label>
+                        <label class="category-option">
+                            <input type="checkbox" value="Education and Communication">
+                            <span>Education & Communication</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Geographic Level -->
+                <div class="filter-section">
+                    <label class="filter-label">
+                        <i class="fas fa-map-marked-alt"></i> Geographic Level:
+                    </label>
+                    <div class="level-selector">
+                        <input type="radio" class="btn-check" name="level" id="level-region" value="Region">
+                        <label class="btn btn-outline-warning btn-sm" for="level-region">Region</label>
+
+                        <input type="radio" class="btn-check" name="level" id="level-division" value="Division"
+                               checked>
+                        <label class="btn btn-outline-warning btn-sm" for="level-division">Division</label>
+
+                        <input type="radio" class="btn-check" name="level" id="level-metro" value="Metro">
+                        <label class="btn btn-outline-warning btn-sm" for="level-metro">Metro</label>
+                    </div>
+                </div>
+
+                <!-- National Comparison Option -->
+                <div class="filter-section">
+                    <label class="category-option">
+                        <input type="checkbox" id="show-national-comparison" checked>
+                        <span>
+                                <i class="fas fa-chart-line"></i>
+                                Show National Average Comparison
+                            </span>
+                    </label>
+                </div>
+
+                <!-- Colorblind-friendly line styles -->
+                <div class="filter-section">
+                    <label class="category-option">
+                        <input type="checkbox" id="colorblind-mode-toggle">
+                        <span>
+                          <i class="fas fa-universal-access"></i>
+                          Colorblind-friendly line styles
+                        </span>
+                    </label>
+                </div>
+                <button class="btn btn-warning apply-filters-btn" id="apply-filters-btn">
+                    <i class="fas fa-check"></i> Apply Filters
+                </button>
+            </div>
+        </div>
+
+    </div>
+</header>
+
+<main id="visualization">
+    <section id="timeline-container">
+        <div id="timeline"></div>
+    </section>
+
+    <div id="viz-wrapper">
+        <div id="map-container">
+            <div id="map"></div>
+        </div>
+        <aside id="charts-container">
+            <div id="linechart"></div>
+            <div id="barchart"></div>
+        </aside>
+    </div>
+</main>
+
+<!-- Intro instructions overlay -->
+<div id="intro-overlay" class="intro-overlay">
+    <div class="intro-card">
+        <button id="intro-close" class="intro-close" aria-label="Close intro">✕</button>
+
+        <p class="intro-tag">How to use this dashboard</p>
+
+        <h2 class="intro-title">Explore CPI across U.S. urban areas</h2>
+
+        <ol class="intro-list">
+            <li>
+                <strong>Start with the map.</strong>
+                Hover and click a region, division, or metro area to focus it.
+            </li>
+            <li>
+                <strong>Use the time slider.</strong>
+                Drag the handle to move through quarters, or drag the edges to select a range.
+            </li>
+            <li>
+                <strong>Read the charts.</strong>
+                The line chart shows trends over time, and the bar chart shows a category breakdown.
+                <br><em><strong>Click a category in the line chart legend</strong> to make that line more or less visible.</em>
+                <br><em><strong>Click a bar in the bar chart</strong> to get more detailed information about that category.</em>
+            </li>
+
+            <li>
+                <strong>Adjust filters.</strong>
+                Open the <span class="intro-pill">Filters</span> box to choose categories, change the geographic level,
+                and turn on the colorblind friendly lines toggle if you need it.
+            </li>
+            <li>
+                <strong>Compare vs. U.S. average.</strong>
+                Toggle the national comparison to see how your selection stacks up.
+            </li>
+        </ol>
+
+        <button id="intro-start" class="intro-primary">
+            Got it, start exploring
+        </button>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3-composite-projections/1.0.2/d3-composite-projections.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+<script src="js/instructions.js"></script>
+<script type="module" src="js/main.js"></script>
+
+<div id="map-tooltip" class="map-tooltip"></div>
+</body>
+</html>

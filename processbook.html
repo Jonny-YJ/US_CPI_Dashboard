@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <title>Process Book | CPI Visualization</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="stylesheet" href="css/style_book.css">
+</head>
+
+<body>
+    <header>
+        <div class="wrap">
+            <h1>Process Book</h1>
+            <div class="subhead">CSE 4507 · Fall 2025</div>
+            <nav class="top" aria-label="In-page navigation">
+                <a href="#overview">Overview</a>
+                <a href="#data">Data</a>
+                <a href="#processing">Data Processing</a>
+                <a href="#design">Design</a>
+                <a href="#sheets">Five Design Sheets</a>
+                <a href="#updates">Updates</a>
+                <a href="#interaction">Interaction</a>
+                <a href="#todo">To-Do</a>
+                <a href="index.html">Return to Dashboard</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="wrap" role="main">
+        <section id="overview">
+            <h2>Consumer Price Index (CPI) Across Urban Areas in the United States</h2>
+            <div class="twocol" style="margin-top:10px">
+                <div>
+                    <h3>Team</h3>
+                    <p>
+                        Riva Kranz · <a href="mailto:c.kranz@wustl.edu">c.kranz@wustl.edu</a> · ID 508687<br>
+                        Yijie Yang · <a href="mailto:yang.yijie@wustl.edu">yang.yijie@wustl.edu</a> · ID 528629
+                    </p>
+                    <h3>Audience</h3>
+                    <p>Students, movers, budget planners, and journalists who want quick comparisons from official data.
+                    </p>
+                </div>
+                <div>
+                    <h3>Motivation</h3>
+                    <p>
+                        Prices for housing, food, energy, and transportation vary by place and change over time. The CPI
+                        is reliable
+                        and updated often, but it is hard to navigate and compare across areas. Our goal is a clear
+                        interactive view
+                        that lets users see how their city compares with the U.S. average and how categories move over
+                        time.
+                    </p>
+                </div>
+            </div>
+
+            <h3>Objectives</h3>
+            <ul>
+                <li>How do prices change over time across U.S. metro/region/division areas</li>
+                <li>Which metros are most expensive in a given year and is it consistent</li>
+                <li>What is the gap between each metro and the U.S. average by category and year</li>
+            </ul>
+
+            <h3>Benefits</h3>
+            <ul>
+                <li>One view to compare a chosen metro with the U.S. average</li>
+                <li>Spot spikes by category and time window</li>
+                <li>Export visuals or CSV for reports and budgeting</li>
+            </ul>
+        </section>
+
+        <section id="data">
+            <h2>Data</h2>
+            <p>
+                <strong>Source:</strong> U.S. Bureau of Labor Statistics (BLS), CPI-U.<br>
+                <strong>Docs:</strong>
+                <a href="https://www.bls.gov/data/" target="_blank" rel="noopener">BLS Data</a> ·
+                <a href="https://www.bls.gov/developers/" target="_blank" rel="noopener">BLS Public Data API</a>
+            </p>
+            <ul>
+                <li><strong>Geography:</strong> U.S. city average, Census Regions, Census Divisions, and 23 major CPI
+                    metro areas</li>
+                <li><strong>Frequency:</strong> Monthly and semiannual (converted to quarterly averages)</li>
+                <li><strong>Seasonal adjustment:</strong> Not seasonally adjusted</li>
+                <li><strong>Items:</strong> All Items plus Food, Housing, Energy, Transportation, Medical Care,
+                    Education and Communication</li>
+                <li><strong>Identifiers:</strong> BLS <code>series_id</code> (for example, <code>CUUR0000SA0</code>)
+                </li>
+            </ul>
+            <div class="callout">
+                Using an official API key, we overcome daily rate limits and fetch all CPI series in batches.
+                After fetching, we run two integrity checks: one to detect missing areas or categories,
+                and another to automatically re-download incomplete regions.
+                The final dataset includes every national, regional, divisional, and metro CPI series from 2018-2025.
+            </div>
+        </section>
+
+        <section id="processing">
+            <h2>Data Processing</h2>
+            <ol>
+                <li>Call the BLS Public Data API v2 with an authenticated <code>api_key</code> to fetch all relevant
+                    <code>series_id</code> in parallel batches</li>
+                <li>Cache intermediate results and support resuming from checkpoints to prevent data loss during long
+                    requests</li>
+                <li>Run a second pass to re-fetch missing or incomplete areas, ensuring full geographic and category
+                    coverage</li>
+                <li>Normalize raw JSON into tidy tables with <code>year</code>, <code>month</code>, <code>value</code>,
+                    and metadata columns</li>
+                <li>Aggregate monthly and semiannual values into quarterly means (<code>Q1-Q4</code>)</li>
+                <li>Classify all series into four levels — National, Region, Division, and Metro — and merge into one
+                    hierarchical dataset</li>
+                <li>Export compact JSON (<code>cpi_time_series.json</code>) containing all layers and categories for
+                    client-side visualization</li>
+            </ol>
+
+            <pre><code># simplified normalization snippet
+records = []
+for s in data["Results"]["series"]:
+    for item in s["data"]:
+        if item["period"] not in ["M13", "S03"]:
+            records.append([
+                s["seriesID"],
+                item["year"],
+                item["periodName"],
+                float(item["value"])
+            ])
+df = pd.DataFrame(records, columns=["SeriesID", "Year", "Month", "CPI"])
+    </code></pre>
+        </section>
+
+
+        <section id="design">
+            <h2>Visualization Design</h2>
+            <p>
+                The app combines a choropleth map with time series. Users can move from national to region, division,
+                and metro,
+                pick a category, and set the period with a single timeline handle. The map colors show the gap relative
+                to the
+                selected group mean. The right side stacks a line chart and a category bar chart that update with
+                selections.
+            </p>
+            <div class="chips" aria-label="Key design choices">
+                <span class="chip">Linked map and charts</span>
+                <span class="chip">Single quarter selector</span>
+                <span class="chip">Relative color scale</span>
+                <span class="chip">Responsive layout</span>
+                <span class="chip">Export ready</span>
+            </div>
+
+            <h3>Must-Have Features</h3>
+            <ul>
+                <li>Load CPI for at least thirty metros plus U.S. average and four or more categories</li>
+                <li>Linked map and charts with clear legends and tooltips</li>
+                <li>Quarter selector with live updates across views</li>
+                <li>Responsive layout</li>
+                <li>On-open guidance dialog</li>
+            </ul>
+
+            <h3>Optional Features</h3>
+            <ul>
+                <li>Export the current view as PNG</li>
+                <li>Side by side compare for two metros or two years</li>
+                <li>Pin multiple metros on the line chart</li>
+                <li>Spike annotations for unusual changes</li>
+            </ul>
+        </section>
+
+        <section id="sheets">
+            <h2>Five Design Sheets</h2>
+            <div class="grid">
+                <figure class="imgwrap">
+                    <img src="designs/sheet1.png" alt="Design sheet 1">
+                    <figcaption><strong>Sheet 1:</strong> Year control updates a choropleth. Click a metro to open
+                        linked charts.</figcaption>
+                </figure>
+                <figure class="imgwrap">
+                    <img src="designs/sheet2.png" alt="Design sheet 2">
+                    <figcaption><strong>Sheet 2:</strong> A strip selector for year and level. Centered map with trend
+                        and category bar.</figcaption>
+                </figure>
+                <figure class="imgwrap">
+                    <img src="designs/sheet3.png" alt="Design sheet 3">
+                    <figcaption><strong>Sheet 3:</strong> Right panel with metro vs U.S. line and category bar.
+                    </figcaption>
+                </figure>
+                <figure class="imgwrap">
+                    <img src="designs/sheet4.png" alt="Design sheet 4">
+                    <figcaption><strong>Sheet 4:</strong> Category exploration with shared scales and a compare toggle.
+                    </figcaption>
+                </figure>
+                <figure class="imgwrap">
+                    <img src="designs/sheet5.png" alt="Design sheet 5">
+                    <figcaption><strong>Sheet 5 (final concept):</strong> Single handle timeline, linked map and charts,
+                        clean legend.</figcaption>
+                </figure>
+            </div>
+        </section>
+        <section id="updates">
+            <h2>Milestone 1</h2>
+            <ul>
+                <li>Cleaned data</li>
+                <li>Built the timeline</li>
+                <li>Built the timeline chart</li>
+                <li>Built the map</li>
+                <li>Built the bar charts</li>
+                <li>Built the CSS grid so the map and both charts align at the bottom</li>
+                <li>Added category and level filters</li>
+            </ul>
+            <figure class="imgwrap">
+                <img src="designs/image.png" alt="Design sheet 1">
+                <figcaption><strong>Screenshot</strong> Current view of design.</figcaption>
+            </figure>
+
+            <h2>Milestone 2</h2>
+            <ul>
+                <li>Added popup instructions on page load and “View Instructions” button </li>
+                <li>Added legend  on the map</li>
+                <li>Made the timeline brush draggable with two blue dots, and able to switch between Point and Range</li>
+                <li>Improved CSS responsiveness for small charts</li>
+                <li>Integrated metro-level data visualization using geographic coordinates (<a href="https://www.bls.gov/charts/metro-area-employment-and-unemployment/metro-area-unemployment-rates-map.htm#">BLS reference</a>)</li>
+                <li>Fixed handling for “Select All Categories” to correctly toggle and untoggle all items</li>
+                <li>Added hover-based help tooltip for “Select All Categories” to explain its behavior</li>
+                <li>Updated CSS for a more sleek theme</li>
+                <li>Cleaned and processed additional data so that the bar chart could be clickable</li>
+                <li>Modified the bar charts to be clickable, allowing users to drill down or go back up</li>
+            </ul>
+            <figure class="imgwrap">
+                <img src="designs/Screenshot 2025-11-24 at 12.59.57 PM.png" alt="Milestone 2 Screenshot">
+                <figcaption><strong>Screenshot</strong> Instructions</figcaption>
+            </figure>
+            <figure class="imgwrap">
+            <img src="designs/Screenshot 2025-11-24 at 12.59.53 PM.png" alt="Milestone 2 Screenshot">
+            <figcaption><strong>Screenshot</strong> New Dashboard</figcaption>
+            </figure>
+
+            <h2>Final</h2>
+            <ul>
+                <li>Moved the Alaska inset on the map so it does not overlap other states.</li>
+                <li>Animated and enlarged the Filters button and moved it down the page so it is more noticable</li>
+                <li>Tightened the header and top spacing so the full dashboard fits on a single screen instead of requiring an extra scroll.</li>
+                <li>Cleaned up line chart hover behavior so tooltips use consistent dark text on a light background</li>
+                <li>Added a color blind friendly toggle in the filter panel. When it is on, the line chart switches to a color blind safe palette and uses redundant encodings (marker shapes). When it is off, the chart keeps the original solid lines and simple colored circles.</li>
+                <li>Made the line chart legend more compact with a translucent background and hover fade so it does not block interaction with the lines underneath.</li>
+            </ul>
+
+        </section>
+
+
+        </section>
+
+        <section id="interaction">
+            <h2>Interaction Design</h2>
+            <ol>
+                <li>On load, an instructions overlay appears to introduce the dashboard and basic interactions. The user can dismiss it or reopen it later with the “View instructions” button in the header.</li>
+                <li>In the filter panel, the user selects one or more CPI categories and chooses a geographic level (Region, Division, Metro). A “Select All Categories” option with a hover help box explains that “All Items” behaves like any other category.</li>
+                <li>The user can toggle the national comparison checkbox to overlay the U.S. average in the line chart and bar chart for context.</li>
+                <li>The user can also toggle a color blind friendly mode in the filter panel. This switches the line chart to a color blind safe palette and adds redundant encodings (dash patterns and marker shapes). Turning it off returns the original simple color treatment.</li>
+                <li>On the timeline, the user drags the two handles of the brush to select a range of quarters, or drags the middle of the brush to move the selected window. All linked views update together.</li>
+                <li>On the map, the user hovers to see a tooltip for each area and clicks a region, division, or metro to focus it. The “Reset Highlight” pill clears the current selection.</li>
+                <li>The line chart shows CPI trends over time for the selected area and categories, with optional national comparison and division average lines. If you click on a legend catagory, it will become less visable.</li>
+                <li>The bar chart shows a category breakdown for the selected time or time range, with sorted bars and tooltips showing exact values and comparisons. Clicking on the bars allows users to drill down for more details or go back to a higher level.</li>
+            </ol>
+        </section>
+
+        <section id="todo">
+            <h2>To-do</h2>
+            <ul>
+                <li>Continue cleaning the data and dealing with gaps.</li>
+                <li>Improve accessibility.</li>
+                <li>Optional if time permits: Add a way to save a specific graph/dahsboard state.</li>
+            </ul>
+        </section>
+
+
+        <footer>
+            <a href="index.html">Back to Dashboard</a>
+        </footer>
+
+    </main>
+</body>
+</html>
